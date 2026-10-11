@@ -7,7 +7,11 @@ from pathlib import Path
 import numpy as np
 
 PACKAGE_PATH = Path(__file__).parent
-THIRD_PARTY_PATH = PACKAGE_PATH.parent / "thirdparty"
+# Installed wheels carry the models inside the package; a source checkout has
+# them in the repository's thirdparty/ submodule.
+THIRD_PARTY_PATH = PACKAGE_PATH / "thirdparty"
+if not THIRD_PARTY_PATH.exists():
+    THIRD_PARTY_PATH = PACKAGE_PATH.parent / "thirdparty"
 ASSETS_PATH = PACKAGE_PATH / "envs" / "xmls"
 PRESETS_PATH = PACKAGE_PATH / "envs" / "presets"
 CACHE_PATH = Path.home() / ".roboeval"

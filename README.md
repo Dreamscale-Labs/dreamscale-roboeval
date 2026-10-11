@@ -1,3 +1,31 @@
+# dreamscale-roboeval
+
+Dreamscale Labs' maintained build of [RoboEval](https://github.com/Robo-Eval/RoboEval), packaged as
+a self-contained wheel so the benchmark installs without cloning submodules or git dependencies.
+Wheels are attached to this repository's [releases](https://github.com/Dreamscale-Labs/dreamscale-roboeval/releases)
+(not PyPI: `mojo`, a dependency, is not on PyPI) with their SHA256:
+
+```bash
+pip install https://github.com/Dreamscale-Labs/dreamscale-roboeval/releases/download/v0.1.0.post1/dreamscale_roboeval-0.1.0.post1-py3-none-any.whl
+```
+
+It installs the same `roboeval` import package. Compared with upstream:
+
+- The Franka Panda models from the `mujoco_menagerie` submodule ship inside the package, and model
+  files no task loads (other robots, unused garage props, the kitchen arena) are left out of the wheel.
+- Plain `gymnasium[mujoco]` 1.x replaces the `stepjam/Gymnasium` fork, and `mojo` is pinned to the
+  revision upstream uses. `mujoco` stays at upstream's exact 3.3.3 and numpy below 2, so the task
+  physics match upstream. Python 3.11+ is required.
+- Teleoperation and data collection (`data-collection`, `vr`) and the example scripts (`examples`)
+  are extras.
+
+This is a fork. The RoboEval authors wrote the original code under the Apache 2.0 licence; see
+[LICENSE](LICENSE). Release branches are `dreamscale/<x.y>`; `main` mirrors upstream. Pushing a
+`v<version>` tag runs [release.yml](.github/workflows/release.yml), which builds the wheel, smokes
+every task from it and publishes the release.
+
+---
+
 # RoboEval
 
 [**RoboEval: Where Robotic Manipulation Meets Structured and Scalable Evaluation**](https://www.arxiv.org/abs/2507.00435)  

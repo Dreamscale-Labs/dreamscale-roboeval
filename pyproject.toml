@@ -1,66 +1,101 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
-name = "roboeval"
-version = "0.1.0"  # Manually specify or load via dynamic mechanism
-description = ""
+name = "dreamscale-roboeval"
+version = "0.1.0.post1"
+description = "Dreamscale's maintained build of the RoboEval bimanual manipulation benchmark."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
   { name = "Yi Ru Wang", email = "yiruwang@cs.washington.edu" }
 ]
-requires-python = ">=3.10"
+# scipy < 1.16 (the last line supporting 3.10) no longer loads on current macOS.
+requires-python = ">=3.11"
+# The core is what building, stepping and rendering the benchmark tasks needs.
+# Teleoperation/data collection and the example scripts are extras.
 dependencies = [
-  "gymnasium @ git+https://git@github.com/stepjam/Gymnasium.git@0.29.2",
-  "numpy==1.26.*",
-  "safetensors==0.4.3",
+  "dm_control>=1.0.31",
+  "glfw>=2.5",
+  # roboeval.roboeval_renderer builds on gymnasium.envs.mujoco (needs the extra).
+  "gymnasium[mujoco]>=1.0,<2",
+  # mojo is not on PyPI (the name belongs to the Mojo language); this is the
+  # revision upstream RoboEval installs, as a source archive so no git is needed.
+  "mojo @ https://github.com/helen9975/mojo/archive/1c1ba5344dae9b53da237ac9118afdc6feb4fef9.tar.gz",
+  # Exact: the task physics, and replays of the recorded demos, depend on it.
   "mujoco==3.3.3",
-  "dm_control==1.0.31",
-  "imageio",
-  "pyquaternion",
-  "mujoco_utils",
-  "wget",
-  "mojo @ git+https://github.com/helen9975/mojo.git",
-  "pyyaml",
-  "dearpygui",
-  "pyopenxr",
-  "click-prompt",
-  "rich-click",
-  "hydra-core==1.3.*",
-  "pynput==1.7.7",
-
+  "mujoco_utils>=0.0.6",
+  # numpy 2 scalar reprs leak into generated MJCF (DragOverAndLiftTray fails to parse).
+  "numpy>=1.26,<2",
+  "numpy-quaternion>=2023.0.4",
+  "pyquaternion>=0.9.9",
+  "pyyaml>=6.0",
+  "safetensors>=0.4.3",
+  "scipy>=1.16",
+  "tqdm>=4.0",
+  "wget>=3.2",
 ]
 
 [project.optional-dependencies]
+# Keyboard/VR demonstration recording (roboeval.data_collection) and tools/.
+data-collection = [
+  "click-prompt",
+  "dearpygui",
+  "hydra-core>=1.3,<1.4",
+  "pynput>=1.7.7",
+  "pyopenxr",
+  "rich-click",
+]
+vr = [
+  "dreamscale-roboeval[data-collection]",
+  "oculus-reader @ git+https://github.com/helen9975/oculus_reader.git",
+  # ⚠️ Oculus Quest setup requires Git LFS and ADB (see docs/vr_teleop.md)
+]
+# The scripts under examples/ (not part of the installed package).
+examples = [
+  "imageio",
+  "matplotlib",
+  "moviepy==1.0.3",
+  "opencv-python",
+  "pandas",
+  "pygame",
+]
 dev = [
   "pre-commit",
   "pytest",
 ]
-examples = [
-  "moviepy==1.0.3",
-  "pygame",
-  "opencv-python",
-  "matplotlib",
-]
-vr = [
-  "pyopenxr",
-  "dearpygui",
-  "click-prompt",
-  "rich-click",
-  "pyyaml",
-  "oculus-reader @ git+https://github.com/helen9975/oculus_reader.git"
-  # ⚠️ Oculus Quest setup requires Git LFS and ADB (see docs/vr_teleop.md)
+
+[project.urls]
+Source = "https://github.com/Dreamscale-Labs/dreamscale-roboeval"
+Upstream = "https://github.com/Robo-Eval/RoboEval"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["roboeval"]
+# Models no RoboEval task loads (the 33 public task variants open 59 MB of the
+# ~280 MB of assets). Dropping them shrinks the wheel from ~115 MB to ~33 MB.
+# .github/smoke_wheel.py fails the release if a task needs an excluded file.
+exclude = [
+  "roboeval/envs/xmls/arenas",
+  "roboeval/envs/xmls/google_robot",
+  "roboeval/envs/xmls/h1",
+  "roboeval/envs/xmls/hello_robot_stretch",
+  "roboeval/envs/xmls/robotiq_2f85",
+  "roboeval/envs/xmls/props/garage/drill",
+  "roboeval/envs/xmls/props/garage/dumbbell_rack",
+  "roboeval/envs/xmls/props/garage/montessori",
+  "roboeval/envs/xmls/props/garage/nut_bolt",
+  "roboeval/envs/xmls/props/garage/quarter_valve",
+  "roboeval/envs/xmls/props/garage/screwdriver",
+  "roboeval/envs/xmls/props/garage/tool_holder",
+  "roboeval/envs/xmls/props/garage/work_bench",
 ]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["roboeval*"]
-
-[tool.setuptools.package-data]
-roboeval = [
-  "envs/xmls/**/*",
-  "envs/presets/**/*.yaml"
-]
-vr = [
-  "viewer/xmls/**/*"
-]
+# The Panda models live in the mujoco_menagerie submodule, outside the package;
+# ship them inside it (roboeval.const.THIRD_PARTY_PATH looks there first).
+[tool.hatch.build.targets.wheel.force-include]
+"thirdparty/mujoco_menagerie/franka_emika_panda" = "roboeval/thirdparty/mujoco_menagerie/franka_emika_panda"
